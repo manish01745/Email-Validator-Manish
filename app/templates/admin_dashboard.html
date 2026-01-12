@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <h3 class="fw-bold mb-0">Admin Dashboard</h3>
+        <p class="text-muted">System Overview & User Management</p>
+    </div>
+    <a href="{{ url_for('main.activity_logs_page') }}" class="btn btn-outline-dark shadow-sm">
+        <i class="fa-solid fa-list-check me-2"></i> View System Logs
+    </a>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100 p-3">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-primary-subtle text-primary rounded-3 p-2 me-3">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <h2 class="fw-bold mb-0">{{ users|length }}</h2>
+            </div>
+            <div class="text-muted small">Total Users</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100 p-3">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-success-subtle text-success rounded-3 p-2 me-3">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <h2 class="fw-bold mb-0">{{ jobs|length }}</h2>
+            </div>
+            <div class="text-muted small">Total Jobs</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100 p-3">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-info-subtle text-info rounded-3 p-2 me-3">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+                {% set active_users = users | selectattr("is_active") | list | length %}
+                <h2 class="fw-bold mb-0">{{ active_users }}</h2>
+            </div>
+            <div class="text-muted small">Active Users</div>
+        </div>
+    </div>
+</div>
+
+<!-- User Management -->
+<div class="card border-0 shadow-sm mb-5">
+    <div class="card-header bg-white py-3">
+        <h6 class="fw-bold mb-0">User Management</h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="ps-4">User</th>
+                    <th>Role</th>
+                    <th>Validations</th>
+                    <th>Status</th>
+                    <th class="text-end pe-4">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-light d-flex align-items-center justify-content-center me-2 text-primary fw-bold"
+                                style="width: 32px; height: 32px;">
+                                {{ user.username[0]|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark">{{ user.username }}</div>
+                                <div class="small text-muted">{{ user.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if user.is_admin %}
+                        <span class="badge bg-dark">Admin</span>
+                        {% else %}
+                        <span class="badge bg-light text-secondary border">User</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ user.total_validations }}</td>
+                    <td>
+                        {% if user.is_active %}
+                        <span
+                            class="badge bg-success-subtle text-success border border-success-subtle px-2">Active</span>
+                        {% else %}
+                        <span
+                            class="badge bg-danger-subtle text-danger border border-danger-subtle px-2">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end pe-4">
+                        {% if not user.is_admin %}
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-light border-0" type="button" data-bs-toggle="dropdown">
+                                <i class="fa-solid fa-ellipsis"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
+                                <li>
+                                    <a class="dropdown-item small"
+                                        href="{{ url_for('main.toggle_user', user_id=user.id) }}">
+                                        {% if user.is_active %}
+                                        <i class="fa-solid fa-ban text-warning me-2"></i> Deactivate
+                                        {% else %}
+                                        <i class="fa-solid fa-check text-success me-2"></i> Activate
+                                        {% endif %}
+                                    </a>
+                                </li>
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+                                <li>
+                                    <a class="dropdown-item small text-danger"
+                                        href="{{ url_for('main.delete_user', user_id=user.id) }}"
+                                        onclick="return showConfirmModal(this.href, 'Are you sure you want to delete this user?');">
+                                        <i class="fa-solid fa-trash me-2"></i> Delete
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Global Job Activity -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h6 class="fw-bold mb-0">Global Activity <span class="text-muted fw-normal small ms-1">(Last 50 Jobs)</span>
+        </h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="ps-4">Job ID</th>
+                    <th>User</th>
+                    <th>File</th>
+                    <th>Status</th>
+                    <th>Time</th>
+                    <th class="text-end pe-4">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in jobs %}
+                <tr>
+                    <td class="ps-4 font-monospace text-muted">#{{ job.id }}</td>
+                    <td>
+                        <span class="badge bg-light text-dark border">{{ job.user.username }}</span>
+                    </td>
+                    <td>{{ job.filename }}</td>
+                    <td>
+                        {% if job.status == 'completed' %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">Completed</span>
+                        {% elif job.status == 'processing' %}
+                        <span
+                            class="badge bg-warning-subtle text-warning border border-warning-subtle">Processing</span>
+                        {% elif job.status == 'cancelled' %}
+                        <span
+                            class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Cancelled</span>
+                        {% else %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Failed</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ job.created_at.strftime('%d %b, %H:%M') }}</td>
+                    <td class="text-end pe-4 d-flex justify-content-end gap-2">
+                        {% if job.status == 'processing' or job.status == 'pending' %}
+                        <button class="btn btn-sm text-danger border cancel-job-btn" data-job-id="{{ job.id }}"
+                            title="Stop Processing">
+                            <i class="fa-solid fa-stop"></i>
+                        </button>
+                        {% endif %}
+                        <a href="{{ url_for('main.delete_job', job_id=job.id) }}" class="btn btn-sm text-danger"
+                            onclick="return showConfirmModal(this.href, 'Delete this specific job permanently?');">
+                            <i class="fa-solid fa-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Auto-refresh page every 10 seconds if there are processing jobs
+    const hasProcessingJobs = document.querySelectorAll('.badge.bg-warning-subtle').length > 0;
+    if (hasProcessingJobs) {
+        setTimeout(() => {
+            window.location.reload();
+        }, 10000); // Reload after 10 seconds
+    }
+
+    // Cancel Job Functionality
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.cancel-job-btn').forEach(button => {
+            button.addEventListener('click', function () {
+                const jobId = this.getAttribute('data-job-id');
+
+                if (confirm('Are you sure you want to stop this job?')) {
+                    // Disable button
+                    this.disabled = true;
+                    this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+                    // Send cancel request
+                    fetch(`/cancel-job/${jobId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                alert('Job cancelled successfully!');
+                                window.location.reload();
+                            } else {
+                                alert('Failed to cancel job: ' + (data.error || 'Unknown error'));
+                                this.disabled = false;
+                                this.innerHTML = '<i class="fa-solid fa-stop"></i>';
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('Failed to cancel job. Please try again.');
+                            this.disabled = false;
+                            this.innerHTML = '<i class="fa-solid fa-stop"></i>';
+                        });
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

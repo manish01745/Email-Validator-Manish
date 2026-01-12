@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-4">
+    <h4 class="fw-bold mb-0">Single Validation</h4>
+    <p class="text-muted small">Validate a single email address instantly.</p>
+</div>
+
+<div class="row">
+    <div class="col-md-7 col-lg-5">
+        <div class="card p-3 h-100">
+            <label class="form-label fw-bold small">Email Address</label>
+            <div class="input-group mb-3">
+                <input type="email" id="singleEmailInput" class="form-control" placeholder="e.g. name@company.com">
+                <button class="btn btn-primary px-3 btn-sm" type="button" onclick="validateSingle()">
+                    <i class="fa-solid fa-bolt me-2"></i> Validate
+                </button>
+            </div>
+
+            <div id="singleResult" class="d-none animate__animated animate__fadeIn">
+                <!-- Result Area -->
+            </div>
+
+            <hr class="my-3 text-muted opacity-25">
+            <div class="small text-muted" style="font-size: 0.75rem;">
+                <i class="fa-solid fa-circle-info me-1"></i> Checks for Syntax, DNS, MX Records, and SMTP Mailbox
+                existence.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function validateSingle() {
+        const email = document.getElementById('singleEmailInput').value;
+        const resultDiv = document.getElementById('singleResult');
+
+        if (!email) return;
+
+        resultDiv.classList.remove('d-none');
+        resultDiv.innerHTML = `
+        <div class="text-center py-3">
+            <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+            <h6 class="text-muted small">Running checks...</h6>
+        </div>
+    `;
+
+        const formData = new FormData();
+        formData.append('email', email);
+
+        try {
+            const response = await fetch('/validate/single', {
+                method: 'POST',
+                body: formData
+            });
+            const responseData = await response.json();
+
+            // Handle both structure types for robustness
+            const data = responseData.data ? responseData.data : responseData;
+
+            let alertClass = 'bg-secondary-subtle text-secondary';
+            let icon = 'fa-question';
+            let borderColor = 'border-secondary';
+
+            // FIXED: Check for 'VALID' instead of 'deliverable'
+            if (data.status === 'VALID') {
+                alertClass = 'bg-success-subtle text-success';
+                icon = 'fa-circle-check';
+                borderColor = 'border-success';
+            }
+            else if (data.status === 'RISKY') {
+                alertClass = 'bg-warning-subtle text-warning';
+                icon = 'fa-triangle-exclamation';
+                borderColor = 'border-warning';
+            }
+            else {
+                alertClass = 'bg-danger-subtle text-danger';
+                icon = 'fa-circle-xmark';
+                borderColor = 'border-danger';
+            }
+
+            // Check flags - handle difference between API and frontend expectation
+            const isDisposable = data.checks ? data.checks.disposable : (data.is_disposable || false);
+            const isRole = data.checks ? data.checks.role_based : (data.is_role_based || false);
+
+            resultDiv.innerHTML = `
+            <div class="card border mb-0 p-3 ${alertClass} ${borderColor}" style="border-width: 1px; border-style: solid;">
+                <div class="d-flex align-items-center mb-2">
+                    <i class="fa-solid ${icon} fa-xl me-2"></i>
+                    <div>
+                        <h6 class="fw-bold mb-0 text-uppercase">${data.status}</h6>
+                        <p class="mb-0 small opacity-75" style="font-size: 0.8rem;">Score: ${data.score}/100</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded p-2 text-dark mt-2 shadow-sm">
+                    <div class="row g-1 small" style="font-size: 0.85rem;">
+                        <div class="col-6 text-muted">Reason:</div>
+                        <div class="col-6 fw-bold text-end text-truncate">${data.reason}</div>
+                        <div class="col-6 text-muted">Is Disposable:</div>
+                        <div class="col-6 fw-bold text-end">${isDisposable ? 'Yes' : 'No'}</div>
+                        <div class="col-6 text-muted">Is Role Based:</div>
+                        <div class="col-6 fw-bold text-end">${isRole ? 'Yes' : 'No'}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+        } catch (e) {
+            console.error(e);
+            resultDiv.innerHTML = '<div class="alert alert-danger mt-2 py-2 small">Server Error. Try again.</div>';
+        }
+    }
+</script>
+{% endblock %}

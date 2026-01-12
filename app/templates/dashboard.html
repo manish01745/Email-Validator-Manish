@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <!-- Stats Cards -->
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="bg-primary bg-opacity-10 p-3 rounded-circle me-3">
+                    <i class="fa-solid fa-check-double text-primary fa-lg"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-0">{{ user.total_validations }}</h3>
+                    <small class="text-muted">Total Validations</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="bg-info bg-opacity-10 p-3 rounded-circle me-3">
+                    <i class="fa-solid fa-layer-group text-info fa-lg"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-0">{{ jobs|length }}</h3>
+                    <small class="text-muted">Recent Jobs</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions (Lightened) -->
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-2">Start Validation</h5>
+                        <p class="text-muted small mb-3">Upload a CSV file for bulk processing or perform a quick single
+                            email check.</p>
+
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('main.bulk_validation_page') }}"
+                                class="btn btn-primary fw-bold btn-sm px-3 shadow-sm icon-link icon-link-hover">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Bulk Upload
+                            </a>
+                            <a href="{{ url_for('main.single_validation_page') }}"
+                                class="btn btn-outline-primary btn-sm px-3 fw-bold icon-link icon-link-hover">
+                                <i class="fa-solid fa-magnifying-glass"></i> Single Check
+                            </a>
+                        </div>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 p-3 rounded px-3 d-none d-sm-block">
+                        <i class="fa-solid fa-rocket text-primary fa-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">Recent Activity</h6>
+        <a href="{{ url_for('main.history_page') }}" class="text-decoration-none small fw-bold">View All</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 table-hover">
+            <thead class="bg-light">
+                <tr>
+                    <th class="ps-4">File Name</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th class="text-end pe-4">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in jobs %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="d-flex align-items-center">
+                            <i class="fa-solid fa-file-csv text-success me-3 fa-lg"></i>
+                            <span class="fw-bold text-dark">{{ job.filename }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        {% if job.status == 'completed' %}
+                        <span
+                            class="badge bg-success-subtle text-success border border-success-subtle px-2">Completed</span>
+                        {% elif job.status == 'processing' %}
+                        <span
+                            class="badge bg-warning-subtle text-warning border border-warning-subtle px-2">Processing</span>
+                        {% elif job.status == 'cancelled' %}
+                        <span
+                            class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2">Cancelled</span>
+                        {% else %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2">Failed</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ job.created_at.strftime('%d %b, %H:%M') }}</td>
+                    <td class="text-end pe-4">
+                        {% if job.status == 'completed' %}
+                        <a href="{{ url_for('main.list_details_page', job_id=job.id) }}"
+                            class="btn btn-sm btn-light border text-primary" title="View Details">
+                            <i class="fa-regular fa-eye"></i>
+                        </a>
+                        {% elif job.status == 'processing' or job.status == 'pending' %}
+                        <div class="d-flex gap-2">
+                            <div class="spinner-border text-primary spinner-border-sm" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <button class="btn btn-sm btn-danger border cancel-job-btn" data-job-id="{{ job.id }}"
+                                title="Stop Processing">
+                                <i class="fa-solid fa-stop"></i>
+                            </button>
+                        </div>
+                        {% elif job.status == 'cancelled' %}
+                        <span class="text-muted small">Cancelled</span>
+                        {% else %}
+                        <span class="text-muted small">Failed</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="text-center py-5 text-muted">No recent activity found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Auto-refresh page every 10 seconds if there are processing jobs
+    const hasProcessingJobs = document.querySelectorAll('.badge.bg-warning-subtle').length > 0;
+    if (hasProcessingJobs) {
+        setTimeout(() => {
+            window.location.reload();
+        }, 10000); // Reload after 10 seconds
+    }
+
+    // Cancel Job Functionality
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.cancel-job-btn').forEach(button => {
+            button.addEventListener('click', function () {
+                const jobId = this.getAttribute('data-job-id');
+
+                if (confirm('Are you sure you want to stop this job?')) {
+                    // Disable button
+                    this.disabled = true;
+                    this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+                    // Send cancel request
+                    fetch(`/cancel-job/${jobId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                alert('Job cancelled successfully!');
+                                window.location.reload();
+                            } else {
+                                alert('Failed to cancel job: ' + (data.error || 'Unknown error'));
+                                this.disabled = false;
+                                this.innerHTML = '<i class="fa-solid fa-stop"></i>';
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('Failed to cancel job. Please try again.');
+                            this.disabled = false;
+                            this.innerHTML = '<i class="fa-solid fa-stop"></i>';
+                        });
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

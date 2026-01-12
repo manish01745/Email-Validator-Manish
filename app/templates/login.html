@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content_guest %}
+<style>
+    .login-container {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-image: radial-gradient(circle at 10% 20%, rgba(255, 107, 107, 0.05) 0%, rgba(255, 255, 255, 0) 40%);
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 420px;
+        padding: 2.5rem;
+        border-radius: 16px;
+        background: white;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        border: 1px solid rgba(0, 0, 0, 0.02);
+    }
+
+    .form-control {
+        padding: 0.75rem 1rem;
+        border-color: #dfe6e9;
+    }
+
+    .form-control:focus {
+        border-color: #ff6b6b;
+        box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.1);
+    }
+
+    .btn-dark-custom {
+        background: #2d3436;
+        color: white;
+        width: 100%;
+        padding: 0.8rem;
+        font-weight: 600;
+        border: none;
+        border-radius: 8px;
+    }
+
+    .btn-dark-custom:hover {
+        background: #1e272e;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .login-icon {
+        width: 48px;
+        height: 48px;
+        background: #fff0f0;
+        color: #ff6b6b;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        margin: 0 auto 1.5rem;
+    }
+</style>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-icon">
+            <i class="fa-solid fa-envelope-circle-check"></i>
+        </div>
+        <h3 class="text-center fw-bold mb-2">Log in to Validator</h3>
+        <p class="text-center text-muted mb-4 small">The fastest, simplest, and most secure email validation service.
+        </p>
+
+        <form method="POST">
+            <div class="mb-3">
+                <label class="form-label fw-bold small text-muted">Username / Email</label>
+                <input type="text" name="username" class="form-control" placeholder="Enter your username or email"
+                    required>
+            </div>
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <label class="form-label fw-bold small text-muted mb-0">Password</label>
+                </div>
+                <input type="password" name="password" class="form-control mt-2" placeholder="Enter your password"
+                    required>
+            </div>
+
+            <button type="submit" class="btn btn-dark-custom mb-3">Log in</button>
+
+            <div class="text-center">
+                <a href="{{ url_for('auth.forgot_password') }}"
+                    class="text-decoration-none text-muted small me-3">Forgot Password?</a>
+                <a href="{{ url_for('auth.signup') }}" class="text-decoration-none text-muted small">Don't have an
+                    account? Sign up</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

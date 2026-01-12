@@ -1,0 +1,12 @@
+# cPanel Production Dependencies
+Flask==3.0.0
+Flask-Login==0.6.3
+Flask-SQLAlchemy==3.1.1
+pymysql==1.1.0
+cryptography==41.0.7
+dnspython==2.4.2
+pandas==2.1.4
+Werkzeug==3.0.1
+python-dotenv==1.0.0
+disposable-email-domains==0.0.97
+openpyxl==3.1.2

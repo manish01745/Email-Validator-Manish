@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-md-10">
+
+        <div class="card border-0 shadow-sm overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom-0">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center me-3"
+                        style="width: 40px; height: 40px;">
+                        <i class="fa-solid fa-file-csv"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-0 text-dark">Bulk Validation</h6>
+                        <p class="text-muted small mb-0">Upload list for massive processing</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-5 text-center bg-light-subtle">
+                <form action="{{ url_for('validation.validate_bulk') }}" method="POST" enctype="multipart/form-data"
+                    id="bulkForm">
+
+                    <!-- Drop Zone -->
+                    <div class="p-5 border-2 border-dashed rounded-3 bg-white position-relative hover-shadow transition-all"
+                        style="border-color: #cbd5e1; border-style: dashed; cursor: pointer;"
+                        onclick="document.getElementById('fileInput').click()" id="uploadArea">
+
+                        <div class="mb-3">
+                            <i class="fa-solid fa-cloud-arrow-up fa-3x text-secondary opacity-50"></i>
+                        </div>
+
+                        <h6 class="fw-bold mb-1 text-dark">Click to upload file</h6>
+                        <p class="text-muted small mb-0">CSV or Excel (Supports Large Files)</p>
+
+                        <!-- File Input -->
+                        <input type="file" name="file" id="fileInput" class="d-none" accept=".csv, .xlsx"
+                            onchange="showFileDetails(this)">
+                    </div>
+
+                    <!-- Selected File Preview (Hidden initially) -->
+                    <div id="filePreview" class="mt-4 d-none">
+                        <div
+                            class="d-flex align-items-center justify-content-center bg-white p-3 rounded border shadow-sm d-inline-flex">
+                            <i class="fa-regular fa-file-excel text-success me-3 fa-lg"></i>
+                            <div class="text-start me-4">
+                                <div class="fw-bold small text-dark" id="fileName">list.csv</div>
+                                <div class="text-muted text-xs" style="font-size: 0.7rem;" id="fileSize">2.4 MB</div>
+                            </div>
+                            <button type="button" class="btn-close small" onclick="resetFile()"></button>
+                        </div>
+
+                        <!-- Description Field -->
+                        <div class="mt-4 text-start">
+                            <label for="description" class="form-label fw-bold small text-dark">
+                                <i class="fa-solid fa-note-sticky me-1 text-primary"></i>
+                                Description (Optional)
+                            </label>
+                            <textarea name="description" id="description" class="form-control shadow-sm" rows="3"
+                                placeholder="e.g., Client ABC email list, Marketing campaign Q1 2024, etc."
+                                maxlength="500"></textarea>
+                            <small class="text-muted">Add a note to remember what this data is for</small>
+                        </div>
+
+                        <div class="mt-3">
+                            <button type="submit" class="btn btn-primary px-4 shadow-sm fw-bold">
+                                <i class="fa-solid fa-bolt me-2"></i> Start Validation
+                            </button>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+
+            <div class="card-footer bg-white p-4 border-top">
+                <h6 class="fw-bold small mb-3 text-uppercase text-muted"
+                    style="font-size: 0.7rem; letter-spacing: 0.5px;">Formatting Instructions</h6>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="d-flex">
+                            <i class="fa-solid fa-check text-success me-2 mt-1 small"></i>
+                            <p class="small text-muted mb-0">File must contain an <strong>email</strong> column.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex">
+                            <i class="fa-solid fa-check text-success me-2 mt-1 small"></i>
+                            <p class="small text-muted mb-0">Valid formats are <strong>.csv</strong> and
+                                <strong>.xlsx</strong>.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex">
+                            <i class="fa-solid fa-clock text-warning me-2 mt-1 small"></i>
+                            <p class="small text-muted mb-0">Large lists run in background.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function showFileDetails(input) {
+        if (input.files && input.files[0]) {
+            const file = input.files[0];
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+
+            document.getElementById('uploadArea').classList.add('d-none'); // Hide dropzone
+            document.getElementById('filePreview').classList.remove('d-none'); // Show preview
+        }
+    }
+
+    function resetFile() {
+        document.getElementById('fileInput').value = '';
+        document.getElementById('uploadArea').classList.remove('d-none');
+        document.getElementById('filePreview').classList.add('d-none');
+    }
+</script>
+{% endblock %}

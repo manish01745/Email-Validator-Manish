@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <a href="{{ url_for('main.history_page') }}"
+                    class="btn btn-sm btn-light border rounded-circle shadow-sm"
+                    style="width: 32px; height: 32px; display: grid; place-items: center;">
+                    <i class="fa-solid fa-arrow-left text-muted"></i>
+                </a>
+                <h4 class="fw-bold mb-0 text-dark">{{ job.filename }}</h4>
+            </div>
+            <p class="text-muted small ms-5 mb-0">Processed on {{ job.created_at.strftime('%d %b, %Y at %I:%M %p') }}
+            </p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('validation.download_file', filename=job.filename) }}"
+                class="btn btn-outline-secondary btn-sm bg-white">
+                <i class="fa-regular fa-file me-2"></i>Original File
+            </a>
+
+            <div class="dropdown">
+                <button class="btn btn-primary btn-sm dropdown-toggle shadow-sm fw-bold" type="button"
+                    id="downloadDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fa-solid fa-download me-2"></i>Export Results
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="downloadDropdown">
+                    <li>
+                        <h6 class="dropdown-header text-uppercase text-xs fw-bold">Select Filter</h6>
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex justify-content-between align-items-center"
+                            href="{{ url_for('main.download_filtered', job_id=job.id, filter='all') }}">
+                            <span>All Records</span>
+                            <span class="badge bg-secondary rounded-pill">{{ job.total_emails }}</span>
+                        </a>
+                    </li>
+                    <li>
+                        <hr class="dropdown-divider">
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex justify-content-between align-items-center"
+                            href="{{ url_for('main.download_filtered', job_id=job.id, filter='valid') }}">
+                            <span class="text-success"><i class="fa-solid fa-check me-2"></i>Valid</span>
+                            <span
+                                class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">{{
+                                stats.valid }}</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex justify-content-between align-items-center"
+                            href="{{ url_for('main.download_filtered', job_id=job.id, filter='risky') }}">
+                            <span class="text-warning"><i class="fa-solid fa-exclamation me-2"></i>Risky</span>
+                            <span
+                                class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">{{
+                                stats.risky }}</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex justify-content-between align-items-center"
+                            href="{{ url_for('main.download_filtered', job_id=job.id, filter='invalid') }}">
+                            <span class="text-danger"><i class="fa-solid fa-xmark me-2"></i>Invalid</span>
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">{{
+                                stats.invalid }}</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Overview -->
+<div class="row g-4 mb-4">
+    <!-- Chart Card -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom-0">
+                <h6 class="fw-bold mb-0">List Summary</h6>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center position-relative">
+                <div style="width: 200px; height: 200px;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+                <div class="position-absolute text-center mt-2">
+                    <h3 class="fw-bold mb-0 text-dark">{{ job.total_emails }}</h3>
+                    <p class="text-muted small mb-0 text-uppercase" style="font-size: 0.7rem;">Total</p>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-top-0 pb-4">
+                <div class="row text-center g-2">
+                    <div class="col-4 border-end">
+                        <small class="d-block text-muted text-uppercase text-xs fw-bold">Valid</small>
+                        <span class="fw-bold text-success">{{ stats.valid }}</span>
+                    </div>
+                    <div class="col-4 border-end">
+                        <small class="d-block text-muted text-uppercase text-xs fw-bold">Risky</small>
+                        <span class="fw-bold text-warning">{{ stats.risky }}</span>
+                    </div>
+                    <div class="col-4">
+                        <small class="d-block text-muted text-uppercase text-xs fw-bold">Invalid</small>
+                        <span class="fw-bold text-danger">{{ stats.invalid }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Breakdown Card -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom-0">
+                <h6 class="fw-bold mb-0">Detailed Breakdown</h6>
+            </div>
+            <div class="card-body pt-0">
+                <div class="row g-3">
+                    {% for reason, count in stats.reasons.items() %}
+                    {% if count > 0 %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="p-3 border rounded bg-light hover-shadow h-100">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="fw-bold text-muted small text-uppercase">{{ reason.replace('_', ' ')
+                                    }}</span>
+                                <span class="badge bg-white text-dark shadow-sm">{{ count }}</span>
+                            </div>
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar {% if 'invalid' in reason %}bg-danger{% elif 'disposable' in reason or 'role' in reason or 'catch' in reason %}bg-warning{% else %}bg-secondary{% endif %}"
+                                    role="progressbar" style="width: {{ (count / job.total_emails * 100)|round }}%">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if stats.reasons.values()|sum == 0 %}
+                    <div class="col-12 text-center py-5">
+                        <p class="text-muted">No specific error details found.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FILTER TABS & TABLE -->
+<div class="card border-0 shadow-sm overflow-hidden">
+    <!-- Filter Tabs (New) -->
+    <div class="card-header bg-white border-bottom p-0">
+        <ul class="nav nav-tabs nav-fill card-header-tabs m-0">
+            <li class="nav-item">
+                <a href="{{ url_for('main.list_details_page', job_id=job.id, filter='all') }}"
+                    class="nav-link rounded-0 py-3 fw-bold {% if current_filter == 'all' %}active text-dark border-start-0 border-top-0 border-end-0 border-bottom-2 border-primary{% else %}text-muted border-0{% endif %}">
+                    All <span class="badge bg-light text-secondary ms-1">{{ job.total_emails }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.list_details_page', job_id=job.id, filter='valid') }}"
+                    class="nav-link rounded-0 py-3 fw-bold {% if current_filter == 'valid' %}active text-dark border-start-0 border-top-0 border-end-0 border-bottom-2 border-success{% else %}text-muted border-0{% endif %}">
+                    <i class="fa-solid fa-check text-success me-1"></i> Valid <span
+                        class="badge bg-success-subtle text-success ms-1">{{ stats.valid }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.list_details_page', job_id=job.id, filter='risky') }}"
+                    class="nav-link rounded-0 py-3 fw-bold {% if current_filter == 'risky' %}active text-dark border-start-0 border-top-0 border-end-0 border-bottom-2 border-warning{% else %}text-muted border-0{% endif %}">
+                    <i class="fa-solid fa-exclamation text-warning me-1"></i> Risky <span
+                        class="badge bg-warning-subtle text-warning ms-1">{{ stats.risky }}</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.list_details_page', job_id=job.id, filter='invalid') }}"
+                    class="nav-link rounded-0 py-3 fw-bold {% if current_filter == 'invalid' %}active text-dark border-start-0 border-top-0 border-end-0 border-bottom-2 border-danger{% else %}text-muted border-0{% endif %}">
+                    <i class="fa-solid fa-xmark text-danger me-1"></i> Invalid <span
+                        class="badge bg-danger-subtle text-danger ms-1">{{ stats.invalid }}</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card-header bg-light py-2 border-bottom d-flex justify-content-between align-items-center">
+        <span class="badge bg-white text-secondary border shadow-sm">Showing {{ emails|length }} records</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="bg-light">
+                <tr>
+                    <th class="ps-4">Email Address</th>
+                    <th>Status</th>
+                    <th>Reason</th>
+                    <th style="min-width: 200px;">Result Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in emails %}
+                <tr>
+                    <td class="ps-4 fw-bold text-dark font-monospace">{{ row.email }}</td>
+                    <td>
+                        {% if row.status|upper == 'VALID' %}
+                        <span
+                            class="badge bg-success-subtle text-success border border-success-subtle px-2">Valid</span>
+                        {% elif row.status|upper == 'RISKY' %}
+                        <span
+                            class="badge bg-warning-subtle text-warning border border-warning-subtle px-2">Risky</span>
+                        {% else %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2">Invalid</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-uppercase text-xs fw-bold text-muted">
+                        {{ row.reason or 'OK' }}
+                    </td>
+                    <td class="text-muted text-xs">
+                        <div class="d-flex gap-1 flex-wrap">
+                            {% if row.is_valid_syntax == False or row.is_valid_syntax == 'False' or row.is_valid_syntax
+                            == 0 %}
+                            <span class="badge bg-white border text-danger rounded-pill fw-normal">Syntax Error</span>
+                            {% endif %}
+
+                            {% if row.is_valid_domain == False or row.is_valid_domain == 'False' or row.is_valid_domain
+                            == 0 %}
+                            <span class="badge bg-white border text-danger rounded-pill fw-normal">Domain Error</span>
+                            {% endif %}
+
+                            {% if row.is_valid_mx == False or row.is_valid_mx == 'False' or row.is_valid_mx == 0 %}
+                            <span class="badge bg-white border text-secondary rounded-pill fw-normal">No MX</span>
+                            {% endif %}
+
+                            {% if row.is_valid_smtp == False or row.is_valid_smtp == 'False' or row.is_valid_smtp == 0
+                            %}
+                            <span class="badge bg-white border text-secondary rounded-pill fw-normal">No SMTP</span>
+                            {% endif %}
+
+                            {% if row.is_role_based == True or row.is_role_based == 'True' or row.is_role_based == 1 %}
+                            <span class="badge bg-white border text-secondary rounded-pill fw-normal">Role</span>
+                            {% endif %}
+
+                            {% if row.is_disposable == True or row.is_disposable == 'True' or row.is_disposable == 1 %}
+                            <span class="badge bg-white border text-secondary rounded-pill fw-normal">Disposable</span>
+                            {% endif %}
+
+                            {% if row.checks and row.checks.catch_all %}
+                            <span class="badge bg-white border text-secondary rounded-pill fw-normal">Catch All</span>
+                            {% endif %}
+
+                            {% if row.status|upper == 'VALID' and not (row.is_role_based == True or row.is_role_based ==
+                            'True' or row.is_role_based == 1) and not (row.is_disposable == True or row.is_disposable ==
+                            'True' or row.is_disposable == 1) %}
+                            <span class="badge bg-white border text-success rounded-pill fw-normal">Deliverable</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="text-center py-5 text-muted small">
+                        No records to display for this filter.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <div class="card-footer bg-white border-top p-3">
+        <nav>
+            <ul class="pagination justify-content-center mb-0 pagination-sm">
+                <!-- Previous Link -->
+                <li class="page-item {% if current_page == 1 %}disabled{% endif %}">
+                    <a class="page-link"
+                        href="{{ url_for('main.list_details_page', job_id=job.id, page=current_page-1, filter=current_filter) }}">Previous</a>
+                </li>
+
+                <!-- Page Indicator (Simplified) -->
+                <li class="page-item active"><span class="page-link">{{ current_page }} / {{ total_pages }}</span></li>
+
+                <!-- Next Link -->
+                <li class="page-item {% if current_page == total_pages %}disabled{% endif %}">
+                    <a class="page-link"
+                        href="{{ url_for('main.list_details_page', job_id=job.id, page=current_page+1, filter=current_filter) }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('statusChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Valid', 'Risky', 'Invalid'],
+            datasets: [{
+                data: [{{ stats.valid }}, {{ stats.risky }}, {{ stats.invalid }}],
+        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+        borderWidth: 0,
+        hoverOffset: 4
+            }]
+        },
+        options: {
+        cutout: '75%',
+        response: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false }
+        }
+    }
+    });
+</script>
+{% endblock %}

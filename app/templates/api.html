@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <!-- Hero / API Key Section -->
+    <div class="row mb-5 align-items-center">
+        <div class="col-md-6">
+            <h4 class="fw-bold text-dark mb-1">Developer API</h4>
+            <p class="text-muted small mb-0">Robust email validation for your applications.</p>
+        </div>
+        <div class="col-md-6 text-md-end mt-3 mt-md-0">
+            <div class="d-inline-flex align-items-center bg-white p-1 rounded-pill border shadow-sm ps-3">
+                <span class="text-xs fw-bold text-muted me-2">YOUR KEY</span>
+                <code class="fw-bold text-primary me-2 blur-text" id="apiKeyDisplay"
+                    onclick="toggleBlur()">{{ current_user.api_key or 'No Key Generated' }}</code>
+
+                <form action="{{ url_for('main.generate_api_key') }}" method="POST"
+                    onsubmit="return showConfirmModal(this.action, 'Regenerate API Key? Previous key will stop working.');"
+                    style="display:inline;">
+                    <button class="btn btn-dark rounded-pill btn-sm px-3" type="submit">
+                        <i class="fa-solid fa-rotate me-1"></i> Regenerate
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="row g-4">
+
+        <!-- LEFT: Documentation & Specs -->
+        <div class="col-lg-7">
+
+            <!-- Endpoint Definition -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">GET</span>
+                    <h5 class="fw-bold font-monospace mb-3">/api/v1/validate</h5>
+                    <p class="text-muted small">Validates a single email address in real-time. Returns syntax checks, MX
+                        lookup, and deliverability status.</p>
+
+                    <h6 class="fw-bold small text-uppercase text-muted mt-4 mb-3" style="font-size: 0.7rem;">Query
+                        Parameters</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm text-sm mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th style="width: 20%;">Param</th>
+                                    <th style="width: 15%;">Type</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="font-monospace fw-bold text-dark">email</td>
+                                    <td><span class="badge bg-light text-secondary border">string</span></td>
+                                    <td class="text-muted small">The email address you want to verify.</td>
+                                </tr>
+                                <tr>
+                                    <td class="font-monospace fw-bold text-dark">api_key</td>
+                                    <td><span class="badge bg-light text-secondary border">string</span></td>
+                                    <td class="text-muted small">Your unique authentication key.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code Snippets -->
+            <div class="card border-0 shadow-sm overflow-hidden">
+                <div
+                    class="card-header bg-dark text-white border-0 py-2 d-flex justify-content-between align-items-center">
+                    <span class="small fw-bold"><i class="fa-solid fa-code me-2"></i>Integration Code</span>
+                    <ul class="nav nav-pills nav-fill card-header-pills small" id="codeTabs">
+                        <li class="nav-item"><a class="nav-link active py-0 px-2 text-white" data-bs-toggle="tab"
+                                href="#curl">cURL</a></li>
+                        <li class="nav-item"><a class="nav-link py-0 px-2 text-white opacity-75" data-bs-toggle="tab"
+                                href="#python">Python</a></li>
+                        <li class="nav-item"><a class="nav-link py-0 px-2 text-white opacity-75" data-bs-toggle="tab"
+                                href="#js">Node</a></li>
+                    </ul>
+                </div>
+                <div class="card-body bg-dark p-0 position-relative">
+                    <button
+                        class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 m-3 text-white border-0"
+                        onclick="copyCode(this)" style="font-size: 0.7rem;">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="curl">
+                            <pre class="m-0 p-4 text-warning font-monospace small" style="background:#1e1e1e;">curl -G "{{ request.host_url }}api/v1/validate" \
+  --data-urlencode "email=user@example.com" \
+  --data-urlencode "api_key={{ current_user.api_key }}"</pre>
+                        </div>
+                        <div class="tab-pane fade" id="python">
+                            <pre class="m-0 p-4 text-info font-monospace small" style="background:#1e1e1e;">import requests
+
+url = "{{ request.host_url }}api/v1/validate"
+params = {
+    "email": "user@example.com",
+    "api_key": "{{ current_user.api_key }}"
+}
+response = requests.get(url, params=params)
+print(response.json())</pre>
+                        </div>
+                        <div class="tab-pane fade" id="js">
+                            <pre class="m-0 p-4 text-info font-monospace small" style="background:#1e1e1e;">const axios = require('axios');
+
+axios.get('{{ request.host_url }}api/v1/validate', {
+    params: {
+        email: 'user@example.com',
+        api_key: '{{ current_user.api_key }}'
+    }
+}).then(res => console.log(res.data));</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT: Live Playground -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h6 class="fw-bold mb-0 text-primary"><i class="fa-solid fa-play me-2"></i>Live Console</h6>
+                </div>
+                <div class="card-body bg-light-subtle">
+                    <label class="form-label small fw-bold text-muted">TARGET EMAIL</label>
+                    <div class="input-group mb-4 shadow-sm">
+                        <input type="email" id="testEmail" class="form-control border-0" placeholder="name@company.com"
+                            value="test@google.com">
+                        <button class="btn btn-primary px-3 fw-bold" onclick="runTest()">
+                            SEND REQUEST
+                        </button>
+                    </div>
+
+                    <label class="form-label small fw-bold text-muted">JSON RESPONSE</label>
+                    <div class="position-relative">
+                        <div class="position-absolute top-50 start-50 translate-middle" id="loader"
+                            style="display:none;">
+                            <div class="spinner-border text-primary spinner-border-sm"></div>
+                        </div>
+                        <pre class="bg-white border rounded p-3 text-dark small shadow-sm font-monospace"
+                            id="jsonOutput"
+                            style="min-height: 250px; font-size: 0.75rem;">// Response will appear here...</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Recent Logs -->
+    <div class="mt-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold small text-muted text-uppercase mb-0">Recent API Usage</h6>
+            <button class="btn btn-sm btn-light border shadow-sm text-secondary" onclick="window.location.reload()">
+                <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh List
+            </button>
+        </div>
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Email</th>
+                            <th>Status</th>
+                            <th>Domain</th>
+                            <th>Syntax</th>
+                            <th>Risk</th>
+                            <th class="text-end pe-4">Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsTableBody">
+                        {% for log in logs %}
+                        <tr>
+                            <td class="ps-4 font-monospace text-dark">{{ log.email_checked }}</td>
+                            <td>
+                                {% if log.status == 'VALID' %}
+                                <span
+                                    class="badge bg-success-subtle text-success border border-success-subtle">Valid</span>
+                                {% elif log.status == 'RISKY' %}
+                                <span
+                                    class="badge bg-warning-subtle text-warning border border-warning-subtle">Risky</span>
+                                {% else %}
+                                <span
+                                    class="badge bg-danger-subtle text-danger border border-danger-subtle">Invalid</span>
+                                {% endif %}
+                            </td>
+                            <td>{% if log.checks.get('domain') %}<i class="fa-solid fa-check text-success"></i>{% else
+                                %}<i class="fa-solid fa-minus text-muted"></i>{% endif %}</td>
+                            <td>{% if log.checks.get('syntax') %}<i class="fa-solid fa-check text-success"></i>{% else
+                                %}<i class="fa-solid fa-minus text-muted"></i>{% endif %}</td>
+                            <td>{% if log.checks.get('disposable') %}<span class="text-danger fw-bold">High</span>{%
+                                else %}<span class="text-muted">Normal</span>{% endif %}</td>
+                            <td class="text-end pe-4 text-muted">{{ log.created_at.strftime('%H:%M:%S') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-3 text-muted">No requests yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    .blur-text {
+        filter: blur(4px);
+        transition: 0.3s;
+        cursor: pointer;
+    }
+
+    .blur-text:hover,
+    .blur-text.visible {
+        filter: none;
+    }
+</style>
+
+<script>
+    function toggleBlur() {
+        document.getElementById('apiKeyDisplay').classList.toggle('visible');
+    }
+
+    function copyCode(btn) {
+        const pre = btn.nextElementSibling.querySelector('.active pre');
+        navigator.clipboard.writeText(pre.innerText);
+        const original = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-check text-success"></i>';
+        setTimeout(() => btn.innerHTML = original, 2000);
+    }
+
+    function runTest() {
+        const email = document.getElementById('testEmail').value;
+        const output = document.getElementById('jsonOutput');
+        const loader = document.getElementById('loader');
+        const apiKey = "{{ current_user.api_key }}";
+
+        if (!email) return alert("Enter an email");
+        if (!apiKey) return alert("Generate an API Key first");
+
+        output.style.opacity = 0.5;
+        loader.style.display = 'block';
+
+        fetch(`{{ request.host_url }}api/v1/validate?email=${email}&api_key=${apiKey}`)
+            .then(r => r.json())
+            .then(data => {
+                output.innerText = JSON.stringify(data, null, 2);
+
+                // Inject row into table
+                const tbody = document.getElementById('logsTableBody');
+                if (tbody.querySelector('td[colspan]')) tbody.innerHTML = '';
+
+
+                const row = document.createElement('tr');
+                const checks = data.data.checks || {};
+
+                // Map final_status to display badges
+                let statusBadge = '';
+                if (data.data.final_status === 'deliverable') {
+                    statusBadge = '<span class="badge bg-success-subtle text-success border border-success-subtle">Valid</span>';
+                } else if (data.data.final_status === 'risky') {
+                    statusBadge = '<span class="badge bg-warning-subtle text-warning border border-warning-subtle">Risky</span>';
+                } else {
+                    statusBadge = '<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Invalid</span>';
+                }
+
+                row.innerHTML = `
+                    <td class="ps-4 font-monospace text-dark">${email}</td>
+                    <td>${statusBadge}</td>
+                    <td>${checks.domain ? '<i class="fa-solid fa-check text-success"></i>' : '<i class="fa-solid fa-minus text-muted"></i>'}</td>
+                    <td>${checks.syntax ? '<i class="fa-solid fa-check text-success"></i>' : '<i class="fa-solid fa-minus text-muted"></i>'}</td>
+                    <td>${checks.disposable ? '<span class="text-danger fw-bold">High</span>' : '<span class="text-muted">Normal</span>'}</td>
+                    <td class="text-end pe-4 text-muted">Just Now</td>
+                `;
+
+                // Add with animation
+                row.style.backgroundColor = "#ebf2ff";
+                row.style.transition = "background-color 2s";
+                tbody.prepend(row);
+                setTimeout(() => row.style.backgroundColor = "transparent", 2000);
+            })
+            .catch(e => output.innerText = "Error: " + e)
+            .finally(() => {
+                output.style.opacity = 1;
+                loader.style.display = 'none';
+            });
+    }
+</script>
+{% endblock %}

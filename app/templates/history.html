@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <h4 class="fw-bold mb-0">Validation History</h4>
+        <p class="text-muted small">Track all your past validation activities.</p>
+    </div>
+    <button onclick="window.location.reload()" class="btn btn-white border shadow-sm text-primary fw-bold btn-sm px-3">
+        <i class="fa-solid fa-rotate-right me-2"></i>Refresh List
+    </button>
+</div>
+
+<div class="card border-0 shadow-sm overflow-hidden">
+    <!-- Tabs Header -->
+    <div class="card-header bg-white border-bottom-0 p-0">
+        <ul class="nav nav-tabs nav-fill card-header-tabs m-0" id="historyTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active py-3 fw-bold border-0 border-bottom border-3 border-primary rounded-0"
+                    id="bulk-tab" data-bs-toggle="tab" data-bs-target="#bulk-content" type="button" role="tab">
+                    <i class="fa-solid fa-layer-group me-2"></i>Bulk Jobs
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button
+                    class="nav-link py-3 fw-bold border-0 border-bottom border-3 border-transparent rounded-0 text-muted"
+                    id="single-tab" data-bs-toggle="tab" data-bs-target="#single-content" type="button" role="tab">
+                    <i class="fa-regular fa-envelope me-2"></i>Single Checks
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="tab-content">
+
+            <!-- Bulk Jobs Tab -->
+            <div class="tab-pane fade show active" id="bulk-content" role="tabpanel">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">ID</th>
+                                <th>Filename</th>
+                                <th>Description</th>
+                                <th>Date Started</th>
+                                <th>Count</th>
+                                <th>Status</th>
+                                <th>Results (V / R / I)</th>
+                                <th class="text-end pe-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for job in jobs %}
+                            <tr>
+                                <td class="ps-4 text-muted small">#{{ job.id }}</td>
+                                <td>
+                                    {% if job.status == 'completed' %}
+                                    <a href="{{ url_for('main.list_details_page', job_id=job.id) }}"
+                                        class="text-decoration-none fw-bold text-dark">
+                                        {{ job.filename }}
+                                    </a>
+                                    {% else %}
+                                    <span class="fw-bold text-dark">{{ job.filename }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if job.description %}
+                                    <span class="text-muted small" title="{{ job.description }}">
+                                        {{ job.description[:50] }}{% if job.description|length > 50 %}...{% endif %}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-muted small fst-italic">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted small">{{ job.created_at.strftime('%d %b, %H:%M') }}</td>
+                                <td>
+                                    {% if job.status == 'processing' and job.total_emails > 0 %}
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="fw-bold text-primary">{{ job.total_emails }}</span>
+                                        <small class="text-muted">processing...</small>
+                                    </div>
+                                    {% else %}
+                                    {{ job.total_emails }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if job.status == 'completed' %}
+                                    <span
+                                        class="badge bg-success-subtle text-success border border-success-subtle px-2">Completed</span>
+                                    {% elif job.status == 'processing' %}
+                                    <span
+                                        class="badge bg-warning-subtle text-warning border border-warning-subtle px-2">Processing</span>
+                                    {% elif job.status == 'cancelled' %}
+                                    <span
+                                        class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2">Cancelled</span>
+                                    {% else %}
+                                    <span
+                                        class="badge bg-danger-subtle text-danger border border-danger-subtle px-2">Failed</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if job.status == 'completed' %}
+                                    <div class="d-flex text-xs fw-bold gap-2">
+                                        <span class="text-success">{{ job.valid_count or 0 }}</span> /
+                                        <span class="text-warning">{{ job.risky_count or 0 }}</span> /
+                                        <span class="text-danger">{{ job.invalid_count or 0 }}</span>
+                                    </div>
+                                    {% elif job.status == 'processing' and job.total_emails > 0 %}
+                                    <div class="d-flex text-xs fw-bold gap-2">
+                                        <span class="text-success">{{ job.valid_count or 0 }}</span> /
+                                        <span class="text-warning">{{ job.risky_count or 0 }}</span> /
+                                        <span class="text-danger">{{ job.invalid_count or 0 }}</span>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted small">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="d-flex gap-2 justify-content-end align-items-center">
+                                        {% if job.status == 'completed' %}
+                                        <a href="{{ url_for('main.list_details_page', job_id=job.id) }}"
+                                            class="btn btn-sm btn-light border text-primary" title="View Details">
+                                            <i class="fa-regular fa-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('validation.download_result', filename=job.result_file) }}"
+                                            class="btn btn-sm btn-light border text-dark" title="Download CSV">
+                                            <i class="fa-solid fa-download"></i>
+                                        </a>
+                                        {% elif job.status == 'processing' or job.status == 'pending' %}
+                                        <div class="d-flex gap-2">
+                                            <div class="spinner-border text-primary spinner-border-sm" role="status">
+                                                <span class="visually-hidden">Loading...</span>
+                                            </div>
+                                            <button class="btn btn-sm btn-danger border cancel-job-btn"
+                                                data-job-id="{{ job.id }}" title="Stop Processing">
+                                                <i class="fa-solid fa-stop"></i>
+                                            </button>
+                                        </div>
+                                        {% else %}
+                                        <!-- Failed or Pending -->
+                                        <span class="text-muted small">Wait</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center py-5 text-muted small">
+                                    No bulk jobs found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Single Checks Tab -->
+            <div class="tab-pane fade" id="single-content" role="tabpanel">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">Email Checked</th>
+                                <th>Result</th>
+                                <th>Reason</th>
+                                <th>Date & Time</th>
+                                <th class="text-end pe-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in single_logs %}
+                            <tr>
+                                <td class="ps-4 fw-bold text-dark">{{ log.email_checked }}</td>
+                                <td>
+                                    {% if log.status|lower == 'valid' %}
+                                    <span
+                                        class="badge bg-success-subtle text-success border border-success-subtle px-2">Valid</span>
+                                    {% elif log.status|lower == 'risky' %}
+                                    <span
+                                        class="badge bg-warning-subtle text-warning border border-warning-subtle px-2">Risky</span>
+                                    {% else %}
+                                    <span
+                                        class="badge bg-danger-subtle text-danger border border-danger-subtle px-2">Invalid</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted small">
+                                    {% if log.checks and log.checks.reason %}
+                                    <span class="text-uppercase fw-bold" style="font-size: 0.75rem;">{{
+                                        log.checks.reason }}</span>
+                                    {% elif log.checks %}
+                                    {{ log.checks }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted small">{{ log.created_at.strftime('%d %b, %H:%M:%S') }}</td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-sm btn-light border text-primary view-single-details"
+                                        data-email="{{ log.email_checked }}" data-status="{{ log.status }}"
+                                        data-details='{{ log.checks|tojson }}' data-bs-toggle="modal"
+                                        data-bs-target="#singleCheckModal" title="View Full Report">
+                                        <i class="fa-regular fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted small">
+                                    No single checks found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Single Check Detail Modal -->
+<div class="modal fade" id="singleCheckModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold" id="modalEmailTitle">Email Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3 text-center">
+                    <div id="modalStatusBadge" class="badge rounded-pill px-3 py-2 fs-6 mb-2"></div>
+                    <div id="modalScore" class="fw-bold text-muted small"></div>
+                </div>
+
+                <div class="list-group list-group-flush border rounded">
+                    <!-- Dynamic Items will be injected here -->
+                    <div id="modalDetailsContent"></div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Tab Switching Logic
+    const triggerTabList = [].slice.call(document.querySelectorAll('#historyTabs button'))
+    triggerTabList.forEach(function (triggerEl) {
+        triggerEl.addEventListener('click', function (event) {
+            triggerTabList.forEach(t => {
+                t.classList.remove('border-primary', 'text-dark');
+                t.classList.add('border-transparent', 'text-muted');
+            });
+            event.target.classList.remove('border-transparent', 'text-muted');
+            event.target.classList.add('border-primary', 'text-dark');
+        })
+    });
+
+    // Modal Logic
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalElement = document.getElementById('singleCheckModal');
+        modalElement.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const email = button.getAttribute('data-email');
+            const status = button.getAttribute('data-status').toUpperCase();
+            const details = JSON.parse(button.getAttribute('data-details'));
+
+            // Update Header
+            document.getElementById('modalEmailTitle').textContent = email;
+
+            // Update Badge
+            const badge = document.getElementById('modalStatusBadge');
+            if (status === 'VALID') {
+                badge.className = 'badge rounded-pill px-3 py-2 fs-6 mb-2 bg-success';
+                badge.textContent = 'VALID';
+            } else if (status === 'RISKY') {
+                badge.className = 'badge rounded-pill px-3 py-2 fs-6 mb-2 bg-warning text-dark';
+                badge.textContent = 'RISKY';
+            } else {
+                badge.className = 'badge rounded-pill px-3 py-2 fs-6 mb-2 bg-danger';
+                badge.textContent = 'INVALID';
+            }
+
+            // Clean list content
+            const content = document.getElementById('modalDetailsContent');
+            content.innerHTML = '';
+
+            // Helper to add row
+            const addRow = (label, value, success = null) => {
+                let iconHtml = '';
+                if (success === true) iconHtml = '<i class="fa-solid fa-circle-check text-success"></i>';
+                else if (success === false) iconHtml = '<i class="fa-solid fa-circle-xmark text-danger"></i>';
+
+                content.innerHTML += `
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold text-uppercase">${label}</span>
+                        <div class="d-flex align-items-center gap-2">
+                             ${iconHtml}
+                             <span class="fw-medium text-dark">${value}</span>
+                        </div>
+                    </div>
+                `;
+            };
+
+            // Common fields
+            if (details.score) addRow('Trust Score', details.score + '%', details.score > 70);
+            if (details.reason) addRow('Reason', details.reason.replace(/_/g, ' '));
+
+            // Checks
+            const checks = details.checks || details; // Handle flat or nested
+            if ('syntax' in checks) addRow('Syntax Check', checks.syntax ? 'Valid' : 'Invalid', checks.syntax);
+            if ('domain' in checks) addRow('Domain Check', checks.domain ? 'Active' : 'Inactive', checks.domain);
+            if ('mx' in checks) addRow('MX Records', checks.mx ? 'Found' : 'Missing', checks.mx);
+            if ('smtp' in checks) addRow('SMTP Connection', checks.smtp ? 'Connected' : 'Failed', checks.smtp);
+
+            if ('disposable' in checks) addRow('Disposable', checks.disposable ? 'Yes' : 'No', !checks.disposable);
+            if ('role_based' in checks) addRow('Role Based', checks.role_based ? 'Yes' : 'No', !checks.role_based);
+            if ('catch_all' in checks) addRow('Catch-All', checks.catch_all ? 'Yes' : 'No', !checks.catch_all);
+        });
+    });
+
+    // Real-time Progress Tracking
+    function updateProcessingStats() {
+        const now = new Date();
+
+        // Update elapsed time
+        document.querySelectorAll('.time-elapsed').forEach(el => {
+            const startTime = new Date(el.dataset.start);
+            const elapsedMs = now - startTime;
+            const elapsedSec = Math.floor(elapsedMs / 1000);
+
+            const hours = Math.floor(elapsedSec / 3600);
+            const minutes = Math.floor((elapsedSec % 3600) / 60);
+            const seconds = elapsedSec % 60;
+
+            let timeStr = '';
+            if (hours > 0) {
+                timeStr = `${hours}h ${minutes}m ${seconds}s`;
+            } else if (minutes > 0) {
+                timeStr = `${minutes}m ${seconds}s`;
+            } else {
+                timeStr = `${seconds}s`;
+            }
+
+            el.textContent = timeStr;
+        });
+
+        // Update processing speed
+        document.querySelectorAll('.processing-speed').forEach(el => {
+            const count = parseInt(el.dataset.count) || 0;
+            const startTime = new Date(el.dataset.start);
+            const elapsedSec = Math.max(1, Math.floor((now - startTime) / 1000));
+
+            const speed = (count / elapsedSec).toFixed(1);
+            el.textContent = speed;
+        });
+    }
+
+    // Update every second
+    setInterval(updateProcessingStats, 1000);
+
+    // Initial update
+    updateProcessingStats();
+
+    // Auto-refresh page every 10 seconds if there are processing jobs
+    const hasProcessingJobs = document.querySelectorAll('.badge.bg-warning-subtle').length > 0;
+    if (hasProcessingJobs) {
+        setTimeout(() => {
+            window.location.reload();
+        }, 10000); // Reload after 10 seconds
+    }
+
+    // Cancel Job Functionality
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.cancel-job-btn').forEach(button => {
+            button.addEventListener('click', function () {
+                const jobId = this.getAttribute('data-job-id');
+
+                if (confirm('Are you sure you want to stop this job?')) {
+                    // Disable button
+                    this.disabled = true;
+                    this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+                    // Send cancel request
+                    fetch(`/cancel-job/${jobId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                alert('Job cancelled successfully!');
+                                window.location.reload();
+                            } else {
+                                alert('Failed to cancel job: ' + (data.error || 'Unknown error'));
+                                this.disabled = false;
+                                this.innerHTML = '<i class="fa-solid fa-stop"></i>';
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('Failed to cancel job. Please try again.');
+                            this.disabled = false;
+                            this.innerHTML = '<i class="fa-solid fa-stop"></i>';
+                        });
+                }
+            });
+        });
+    });
+
+</script>
+{% endblock %}
